@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,maximum-scale=1.0,user-scalable=0" />
+    <title>濟州橘子旅 2026 🍊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --m-orange: #FF5F00;
+            --m-yellow: #FFD200;
+            --m-blue: #007AFF;
+            --m-green: #4CD964;
+            --bg: #FFF9E6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: #000;
+            font-weight: 700;
+            margin: 0;
+            padding-bottom: 30px;
+            font-size: 14px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #main-content { opacity: 0; transition: opacity 0.3s ease-in; }
+        #main-content.loaded { opacity: 1; }
+
+        .tab-btn {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 8px 0; background: white; border: 1.5px solid #E5E7EB; border-radius: 999px; gap: 1px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); color: #666;
+        }
+        .tab-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+        .tab-btn span { font-size: 0.65rem; font-weight: 900; }
+        .tab-btn.active { border: 2px solid #000; box-shadow: 3px 3px 0px #000; transform: translate(-1px, -1px); }
+        #tab-home.active { background: var(--m-orange); color: white; }
+        #tab-money.active { background: var(--m-yellow); color: black; }
+        #tab-list.active { background: var(--m-blue); color: white; }
+        #tab-schedule.active { background: var(--m-green); color: white; }
+
+        .m-card { border: 2.5px solid #000; border-radius: 28px; overflow: hidden; margin-bottom: 16px; box-shadow: 3px 3px 0px rgba(0,0,0,0.1); }
+        .card-header { padding: 12px 16px; font-weight: 900; color: white; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; letter-spacing: -0.02em; }
+        .inner-white { background: white; border-radius: 20px; margin: 4px; padding: 12px; border: 2px solid #000; }
+
+        .edit-text { border: none; background: transparent; font-weight: 900; width: 100%; outline: none; display: block; }
+        .sub-label { font-size: 0.6rem; color: #aaa; text-transform: uppercase; font-weight: 800; line-height: 1; margin-bottom: 2px; }
+
+        .map-btn-sm {
+            border: 2px solid black; border-radius: 12px; padding: 4px 10px; font-size: 11px;
+            display: flex; align-items: center; justify-content: center; font-weight: 900; 
+            background: white; cursor: pointer; transition: transform 0.1s;
+        }
+
+        .scroll-area-fixed { max-height: 400px; overflow-y: auto; }
+        /* 清單固定三個事項高度，超過則滾動 */
+        .list-scroll-area { max-height: 165px; overflow-y: auto; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* 縮短行程卡片內圖片大小 */
+        .spot-img-box { width: 68px; height: 68px; border-radius: 14px; border: 2px solid #000; overflow: hidden; position: relative; background: #f0f0f0; flex-shrink: 0; }
+        .spot-img-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .day-tab { 
+            padding: 8px 16px; border: 2px solid #000; border-radius: 16px; 
+            background: var(--m-yellow); color: white; 
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s; font-weight: 900; flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .day-tab.active { background: white; color: var(--m-yellow); border-color: var(--m-yellow); box-shadow: 2px 2px 0px var(--m-yellow); }
+        
+        #custom-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: white; padding: 12px 24px; border-radius: 20px; font-size: 12px; font-weight: 900; z-index: 10000; display: none; border: 2px solid #fff; }
+        
+        .del-btn-minimal {
+            width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+            color: #d1d5db; font-size: 20px; transition: all 0.2s; cursor: pointer;
+            border-radius: 50%;
+        }
+        .del-btn-minimal:hover { color: #ef4444; background: #fef2f2; }
+        .del-btn-minimal:active { transform: scale(1.2); }
+
+        .distance-divider-container { margin: -10px 0 10px 48px; padding-left: 10px; height: 45px; display: flex; align-items: center; position: relative; }
+        .distance-input { font-size: 10px; color: #666; background: #FEEFB3; border: 1.5px solid #000; border-radius: 10px; padding: 4px 12px; width: auto; min-width: 120px; max-width: 160px; font-weight: 900; outline: none; box-shadow: 2px 2px 0px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <div id="custom-toast">提示訊息</div>
+
+    <!-- 自訂確認視窗 Modal -->
+    <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-[#FFF9E6] border-[3px] border-black rounded-[28px] p-6 w-full max-w-xs shadow-[5px_5px_0px_rgba(0,0,0,1)] text-center">
+            <p id="confirm-modal-text" class="text-sm font-black mb-5 text-black">確定要執行此操作嗎？</p>
+            <div class="flex gap-3">
+                <button id="confirm-modal-cancel" class="map-btn-sm flex-1 py-2 text-gray-500 font-bold border-2 border-black rounded-xl">取消</button>
+                <button id="confirm-modal-ok" class="map-btn-sm flex-1 py-2 text-white bg-[#ef4444] hover:bg-red-600 font-bold border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] active:translate-y-0.5 active:shadow-none transition-all">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂照片裁切視窗 Modal -->
+    <div id="image-crop-modal" class="hidden fixed inset-0 z-[10000] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-[#FFF9E6] border-[3px] border-black rounded-[28px] p-5 w-full max-w-sm shadow-[5px_5px_0px_rgba(0,0,0,1)] flex flex-col items-center">
+            <h3 class="text-sm font-black text-black mb-3">🍊 裁切您的景點相片</h3>
+            
+            <!-- 裁切畫布區 -->
+            <div class="relative w-full aspect-square bg-[#eaeaea] rounded-2xl border-2 border-black overflow-hidden cursor-move touch-none">
+                <canvas id="crop-canvas" class="w-full h-full"></canvas>
+                <!-- 遮罩與輔助方框 -->
+                <div class="absolute inset-0 pointer-events-none border-[3px] border-dashed border-[#FF5F00] m-1 rounded-xl"></div>
+            </div>
+            
+            <p class="text-[10px] text-gray-500 mt-2 font-bold">💡 提示：在畫面上拖曳調整位置，下方滑桿可縮放大小</p>
+            
+            <!-- 縮放控制器 -->
+            <div class="w-full flex items-center gap-3 mt-3">
+                <span class="text-xs shrink-0 font-bold text-gray-600">🔍 縮放</span>
+                <input type="range" id="crop-zoom-slider" class="w-full accent-[#FF5F00] h-1.5 bg-gray-300 rounded-lg cursor-pointer" min="0.1" max="3" step="0.01" value="1">
+            </div>
+
+            <div class="flex gap-3 w-full mt-4">
+                <button id="crop-modal-cancel" class="map-btn-sm flex-1 py-2.5 text-gray-500 font-bold border-2 border-black rounded-xl bg-white">取消</button>
+                <button id="crop-modal-save" class="map-btn-sm flex-1 py-2.5 text-white bg-[#FF5F00] hover:bg-[#e05400] font-bold border-2 border-black rounded-xl shadow-[2px_2px_0px_#000] active:translate-y-0.5 active:shadow-none transition-all">確認裁切</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <nav class="sticky top-0 z-50 p-3 bg-[#FFF9E6]/90 backdrop-blur-md">
+            <div class="flex gap-2 max-w-md mx-auto">
+                <button onclick="switchTab('home')" id="tab-home" class="tab-btn active">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <span>首頁</span>
+                </button>
+                <button onclick="switchTab('money')" id="tab-money" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                    <span>帳務</span>
+                </button>
+                <button onclick="switchTab('list')" id="tab-list" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    <span>清單</span>
+                </button>
+                <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span>行程</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="max-w-md mx-auto p-3">
+            <!-- Section: Home -->
+            <section id="sec-home">
+                <div class="m-card bg-white">
+                    <div class="relative">
+                        <img id="cover-img" class="w-full aspect-[16/9] object-cover" src="https://images.unsplash.com/photo-1544256718-3bcf237f3974?w=800">
+                        <label class="absolute bottom-2 right-2 bg-white border-2 border-black rounded-full p-2 cursor-pointer shadow-md text-xs">
+                            📷 <input type="file" accept="image/*" class="hidden" onchange="uploadCover(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#FF5F00]">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header">
+                        <input class="edit-text text-white font-black !text-base bg-transparent border-none outline-none auto-save" data-field="h_flight_title" value="✈ 航班資訊 Flight">
+                    </div>
+                    <div class="inner-white flex gap-2">
+                        <div class="flex-1">
+                            <input class="edit-text text-[#FF5F00] !text-[10px] auto-save" data-field="f1_l" placeholder="DEPARTURE 去程">
+                            <input class="edit-text !text-[11px] mb-[-2px] auto-save" data-field="f1_d" placeholder="06/07 (五)">
+                            <input class="edit-text text-xl !leading-tight auto-save" data-field="f1_t" placeholder="11:35 - 14:35">
+                            <input class="edit-text text-gray-400 !text-[10px] auto-save" data-field="f1_r" placeholder="TPE → CJU">
+                        </div>
+                        <div class="w-[1px] bg-gray-100 border-l border-dashed"></div>
+                        <div class="flex-1 text-right">
+                            <input class="edit-text text-[#007AFF] !text-[10px] text-right auto-save" data-field="f2_l" placeholder="RETURN 回程">
+                            <input class="edit-text !text-[11px] text-right mb-[-2px] auto-save" data-field="f2_d" placeholder="06/10 (一)">
+                            <input class="edit-text text-xl text-right !leading-tight auto-save" data-field="f2_t" placeholder="15:35 - 17:00">
+                            <input class="edit-text text-gray-400 !text-[10px] text-right auto-save" data-field="f2_r" placeholder="CJU → TPE">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#007AFF]">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header">
+                        <input class="edit-text text-white font-black !text-base bg-transparent border-none outline-none auto-save" data-field="h_hotel_title" value="🏨 住宿 Hotel">
+                    </div>
+                    <div class="inner-white">
+                        <input data-field="h_name" class="edit-text text-xl text-blue-600 leading-tight auto-save mb-1" placeholder="飯店名稱">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div class="bg-blue-50 rounded-2xl p-1.5 border-2 border-black text-center">
+                                <input class="edit-text text-center !text-[10px] text-blue-400 auto-save uppercase" data-field="lbl_check_in" value="CHECK-IN">
+                                <input data-field="h_in" class="edit-text text-center text-lg auto-save" placeholder="15:00">
+                            </div>
+                            <div class="bg-blue-50 rounded-2xl p-1.5 border-2 border-black text-center">
+                                <input class="edit-text text-center !text-[10px] text-blue-400 auto-save uppercase" data-field="lbl_check_out" value="CHECK-OUT">
+                                <input data-field="h_out" class="edit-text text-center text-lg auto-save" placeholder="11:00">
+                            </div>
+                        </div>
+                        
+                        <!-- 住宿導航輸入區 -->
+                        <div id="hotel-maps-config" class="hidden space-y-2 mb-3 bg-gray-50 p-2 rounded-xl border border-dashed border-gray-300">
+                            <input data-field="h_naver_url" class="edit-text !text-[10px] p-1 bg-white border rounded mb-1 auto-save" placeholder="貼上 Naver Map 網址或地址">
+                            <input data-field="h_google_url" class="edit-text !text-[10px] p-1 bg-white border rounded auto-save" placeholder="貼上 Google Map 網址或地址">
+                        </div>
+
+                        <!-- 修改點：將「📍 設定導航網址」按鈕與地圖按鈕橫向並排排列 -->
+                        <div class="flex gap-2">
+                            <button onclick="toggleHotelMaps()" class="map-btn-sm flex-1 text-gray-600 h-9 rounded-xl">📍 設定連結</button>
+                            <div onclick="openSmartMap('h_naver_url', 'naver', 'h_name')" class="map-btn-sm flex-1 text-green-600 h-9 rounded-xl">Naver</div>
+                            <div onclick="openSmartMap('h_google_url', 'google', 'h_name')" class="map-btn-sm flex-1 text-blue-600 h-9 rounded-xl">Google</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#4CD964]">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header">
+                        <input class="edit-text text-white font-black !text-base bg-transparent border-none outline-none auto-save" data-field="h_memo_title" value="📝 備忘 Memo">
+                    </div>
+                    <div class="inner-white">
+                        <textarea data-field="global_memo" class="edit-text !text-xs text-gray-700 font-black leading-relaxed no-scrollbar w-full auto-save" rows="6" placeholder="輸入備註..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Money -->
+            <section id="sec-money" class="hidden">
+                <div class="m-card bg-[#FFD200] mb-4">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header !text-black">
+                        <input class="edit-text text-black font-black !text-base bg-transparent border-none outline-none auto-save" data-field="h_expense_title" value="💸 新增支出">
+                    </div>
+                    <div class="inner-white">
+                        <input id="exp_n" class="edit-text !text-base border-b-2 border-black/10 pb-1 mb-3" placeholder="項目名稱">
+                        <div class="flex gap-2 mb-3">
+                            <div class="flex-[3] bg-gray-50 rounded-xl p-2 border border-black/5">
+                                <input class="edit-text !text-[10px] text-gray-400 auto-save uppercase" data-field="lbl_amount_krw" value="金額 (韓元)">
+                                <input id="exp_a" type="number" inputmode="numeric" class="edit-text !text-lg" placeholder="0">
+                            </div>
+                            <div class="flex-1 bg-gray-50 rounded-xl p-2 border border-black/5">
+                                <input class="edit-text !text-[10px] text-gray-400 auto-save uppercase" data-field="lbl_type" value="類型">
+                                <select id="exp_t" class="edit-text !text-xs mt-1 bg-transparent cursor-pointer font-black">
+                                    <option value="group">👥 團體</option><option value="personal">👤 個人</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 mb-1 items-center">
+                            <span class="sub-label">分攤人數:</span>
+                            <select id="exp_s" data-field="exp_s" class="bg-white border-2 border-black rounded-lg px-2 py-1 text-xs font-black auto-save-select">
+                                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option>
+                            </select>
+                            <button onclick="addExp()" class="flex-1 bg-black text-white rounded-xl py-2 font-black text-sm active:scale-95 transition-transform">新增</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 統計區塊 -->
+                <div class="m-card bg-black text-white p-4 mb-4">
+                    <!-- 已將團體總額與人均負擔合併為同一個區塊 -->
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex flex-col">
+                            <input class="edit-text text-[10px] text-white/60 bg-transparent border-none outline-none auto-save" data-field="lbl_group_total_main" value="團體總額 (人均負擔)">
+                            <input class="edit-text text-xs text-white/40 bg-transparent border-none outline-none auto-save" data-field="lbl_group_total_sub" value="(全體分攤 / 人數)">
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xl font-black">₩ <span id="money-g-total">0</span></span>
+                            <span class="block text-[11px] opacity-60 mt-0.5">人均: ₩ <span id="money-g-split">0</span></span>
+                        </div>
+                    </div>
+                    <div class="h-[1px] bg-white/10 my-3"></div>
+                    <div class="flex justify-between items-center">
+                        <div class="flex flex-col">
+                            <input class="edit-text text-xs text-[#FFD200] font-bold bg-transparent border-none outline-none auto-save" data-field="lbl_personal_total_main" value="個人應付總計">
+                            <input class="edit-text text-[9px] text-white/50 bg-transparent border-none outline-none auto-save" data-field="lbl_personal_total_sub" value="(個人支用)">
+                        </div>
+                        <span class="text-2xl font-black text-[#FFD200]">₩ <span id="money-p-final">0</span></span>
+                    </div>
+                </div>
+
+                <div id="exp-list" class="space-y-3 overflow-y-auto no-scrollbar pb-6" style="max-height: 280px;"></div>
+            </section>
+
+            <!-- Section: List -->
+            <section id="sec-list" class="hidden">
+                <div class="m-card bg-[#007AFF]">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header text-sm">
+                        <input class="edit-text text-white font-black !text-sm bg-transparent border-none outline-none auto-save" data-field="h_todo_title" value="✅ 待辦 Checklist">
+                    </div>
+                    <div class="inner-white">
+                        <div class="flex gap-2 mb-3"><input id="list-input" class="edit-text flex-1 border-b-2 border-black/5" placeholder="新增事項..."><button onclick="addList('checklist')" class="bg-black text-white px-4 py-1 rounded-xl text-xs">＋</button></div>
+                        <!-- 套用滾動與高度限制 -->
+                        <div id="todo-container" class="space-y-1 list-scroll-area no-scrollbar"></div>
+                    </div>
+                </div>
+                <div class="m-card bg-orange-500">
+                    <!-- 可編輯的卡片標題 -->
+                    <div class="card-header text-sm">
+                        <input class="edit-text text-white font-black !text-sm bg-transparent border-none outline-none auto-save" data-field="h_packing_title" value="🎒 行李 Packing">
+                    </div>
+                    <div class="inner-white">
+                        <div class="flex gap-2 mb-3"><input id="pack-input" class="edit-text flex-1 border-b-2 border-black/5" placeholder="新增行李..."><button onclick="addList('packing')" class="bg-black text-white px-4 py-1 rounded-xl text-xs">＋</button></div>
+                        <!-- 套用滾動與高度限制 -->
+                        <div id="pack-container" class="space-y-1 list-scroll-area no-scrollbar"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Schedule -->
+            <section id="sec-schedule" class="hidden">
+                <!-- 調整天數頁籤排版：將滾動區域與控制按鈕物理分離 -->
+                <div class="flex gap-2 items-center pb-3 mb-2">
+                    <div id="day-tabs-container" class="flex-1 flex gap-2 items-center overflow-x-auto no-scrollbar"></div>
+                    <div class="flex gap-1 shrink-0">
+                        <button onclick="deleteLastDay()" class="w-10 h-10 border-2 border-black rounded-xl bg-white font-black active:scale-90 transition-transform text-red-500">➖</button>
+                        <button onclick="addNewDay()" class="w-10 h-10 border-2 border-black rounded-xl bg-white font-black active:scale-90 transition-transform">＋</button>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center mb-4 px-1">
+                    <!-- 修改為支援自動儲存的行程標題輸入框 -->
+                    <input id="schedule-title-display" class="edit-text !text-lg font-black auto-save" data-field="day_1_title" placeholder="載入行程...">
+                    <button onclick="addScheduleCard()" class="bg-black text-white px-5 py-2 rounded-2xl text-xs shadow-lg active:scale-95 whitespace-nowrap">＋行程</button>
+                </div>
+                <div id="schedule-container" class="space-y-0 pb-20"></div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, collection, addDoc, deleteDoc, setDoc, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5ZZoARiQGf6hpmK21VIwG04EcPI1VNTU",
+            authDomain: "jeju-trip-2026-75a1f.firebaseapp.com",
+            projectId: "jeju-trip-2026-75a1f",
+            storageBucket: "jeju-trip-2026-75a1f.firebasestorage.app",
+            messagingSenderId: "188322530010",
+            appId: "1:188322530010:web:552c05eef7544469d31be3",
+            measurementId: "G-LZH95D8D8M"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = 'jeju-2026-stable';
+
+        let user = null;
+        let selectedDay = 1;
+        let totalDays = 4;
+        let cloudSchedules = [];
+        let cloudExpensesGroup = [];
+        let cloudExpensesPersonal = [];
+        let cloudChecklist = [];
+        let cloudPacking = [];
+        let globalSettings = {}; // 宣告全域設定緩存，儲存每頁與每天的自訂標題資料
+
+        // 照片裁剪專用狀態
+        let currentCropScheduleId = null;
+        let rawImageObj = null;
+        let cropZoom = 1.0;
+        let cropPanX = 0;
+        let cropPanY = 0;
+        let isDraggingCrop = false;
+        let lastDragX = 0;
+        let lastDragY = 0;
+
+        onAuthStateChanged(auth, (u) => {
+            if (u) {
+                user = u;
+                document.getElementById('main-content').classList.add('loaded');
+                startSync();
+                setupSwipeGestures(); // 註冊滑動手勢
+                setupCropModalListeners(); // 註冊裁切功能事件
+            } else {
+                signInAnonymously(auth);
+            }
+        });
+
+        function startSync() {
+            if (!user) return;
+            
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), (snap) => {
+                const data = snap.data() || {};
+                globalSettings = data; // 同步最新全域設定
+                
+                document.querySelectorAll('.auto-save, .auto-save-select').forEach(el => {
+                    const field = el.dataset.field;
+                    if (field && data[field] !== undefined && document.activeElement !== el) {
+                        el.value = data[field];
+                    }
+                });
+
+                // 更新行程分頁的自訂日期與標題
+                const titleEl = document.getElementById('schedule-title-display');
+                if (titleEl) {
+                    const currentField = `day_${selectedDay}_title`;
+                    if (data[currentField] !== undefined && document.activeElement !== titleEl) {
+                        titleEl.value = data[currentField];
+                    } else if (data[currentField] === undefined && document.activeElement !== titleEl) {
+                        titleEl.value = `Day ${selectedDay} 計畫`;
+                    }
+                }
+
+                if (data.totalDays !== undefined) totalDays = parseInt(data.totalDays);
+                renderDayTabs();
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), orderBy("time", "asc")), (snap) => {
+                cloudSchedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderSchedules();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), orderBy("time", "desc")), (snap) => {
+                cloudExpensesGroup = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'users', user.uid, 'expenses'), orderBy("time", "desc")), (snap) => {
+                cloudExpensesPersonal = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'checklist'), orderBy("time", "desc")), (snap) => {
+                cloudChecklist = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLists('checklist');
+            });
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'packing'), orderBy("time", "desc")), (snap) => {
+                cloudPacking = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLists('packing');
+            });
+        }
+
+        let saveTimers = {};
+        document.querySelectorAll('.auto-save, .auto-save-select').forEach(el => {
+            const eventType = el.tagName === 'SELECT' ? 'change' : 'input';
+            el.addEventListener(eventType, () => {
+                const field = el.dataset.field;
+                const value = el.value;
+                if (!field || !user) return;
+                clearTimeout(saveTimers[field]);
+                saveTimers[field] = setTimeout(async () => {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { [field]: value }, { merge: true });
+                }, 800);
+            });
+        });
+
+        // 修改 renderDayTabs：使其僅渲染天數標籤，不再將 ＋ 與 ➖ 控制按鈕放入滾動區
+        window.renderDayTabs = () => {
+            const container = document.getElementById('day-tabs-container');
+            if (!container) return;
+            let html = '';
+            for (let i = 1; i <= totalDays; i++) {
+                html += `<div onclick="switchDay(${i})" class="day-tab ${selectedDay === i ? 'active' : ''}">Day ${i}</div>`;
+            }
+            container.innerHTML = html;
+        };
+
+        window.switchDay = (day) => {
+            selectedDay = day;
+            renderDayTabs();
+            renderSchedules();
+            
+            // 切換時動態變更綁定的資料欄位與內容，以利自動儲存至對應的 day_X_title
+            const el = document.getElementById('schedule-title-display');
+            if (el) {
+                el.dataset.field = `day_${day}_title`;
+                const currentField = `day_${day}_title`;
+                if (globalSettings[currentField] !== undefined) {
+                    el.value = globalSettings[currentField];
+                } else {
+                    el.value = `Day ${day} 計畫`;
+                }
+            }
+        };
+
+        window.addNewDay = async () => {
+            totalDays++;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { totalDays }, { merge: true });
+        };
+
+        // 自訂非同步確認彈出視窗（繞過 iframe 限制）
+        window.showCustomConfirm = (text, onConfirm) => {
+            const modal = document.getElementById('custom-confirm-modal');
+            const textEl = document.getElementById('confirm-modal-text');
+            const cancelBtn = document.getElementById('confirm-modal-cancel');
+            const okBtn = document.getElementById('confirm-modal-ok');
+            if (!modal || !textEl) return;
+
+            textEl.innerText = text;
+            modal.classList.remove('hidden');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = close;
+            okBtn.onclick = () => {
+                onConfirm();
+                close();
+            };
+        };
+
+        // 重新補回並強化刪除最末天數功能
+        window.deleteLastDay = () => {
+            if (totalDays <= 1) {
+                showToast("最少必須保留 1 天行程！");
+                return;
+            }
+            // 使用自訂確認 Modal 替代原本被瀏覽器 iframe 阻擋的 confirm()
+            showCustomConfirm(`確定要刪除 Day ${totalDays} 嗎？此操作將減少總天數。`, async () => {
+                // 如果刪除的是當前選取的頁籤，則切換回 Day 1，避免 UI 錯誤
+                if (selectedDay === totalDays) {
+                    selectedDay = 1;
+                    switchDay(1);
+                }
+                totalDays--;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { totalDays: totalDays }, { merge: true });
+                renderDayTabs();
+                showToast("天數已扣除");
+            });
+        };
+
+        // 註冊左右滑動切換天數的手勢監聽
+        function setupSwipeGestures() {
+            const scheduleSection = document.getElementById('sec-schedule');
+            if (!scheduleSection) return;
+
+            let startX = 0;
+            let startY = 0;
+
+            scheduleSection.addEventListener('touchstart', (e) => {
+                // 如果正在彈出 Modal 或是裁切畫面中，不執行頁面滑動
+                if (!document.getElementById('image-crop-modal').classList.contains('hidden')) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            }, { passive: true });
+
+            scheduleSection.addEventListener('touchend', (e) => {
+                if (!startX || !startY) return;
+                if (!document.getElementById('image-crop-modal').classList.contains('hidden')) return;
+
+                const endX = e.changedTouches[0].clientX;
+                const endY = e.changedTouches[0].clientY;
+
+                const diffX = endX - startX;
+                const diffY = endY - startY;
+
+                // 確保水平滑動幅度顯著大於垂直滾動，且滑動距離大於 60 像素
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 60) {
+                    if (diffX < 0) {
+                        // 向左滑：切換至下一天
+                        if (selectedDay < totalDays) {
+                            switchDay(selectedDay + 1);
+                        }
+                    } else {
+                        // 向右滑：切換至前一天
+                        if (selectedDay > 1) {
+                            switchDay(selectedDay - 1);
+                        }
+                    }
+                }
+
+                // 重設觸控起點
+                startX = 0;
+                startY = 0;
+            }, { passive: true });
+        }
+
+        window.renderSchedules = () => {
+            const container = document.getElementById('schedule-container');
+            if (!container) return;
+            const filtered = cloudSchedules.filter(s => s.day === selectedDay);
+            container.innerHTML = filtered.map((s, idx) => `
+                <div class="m-card bg-[#4CD964] relative">
+                    <button onclick="deleteSchedule('${s.id}')" class="absolute top-1.5 right-3 text-white/50 text-xl z-10 active:text-red-500 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]">✕</button>
+                    <!-- 容器 p-0，溢出隱藏，圓角設計 (rounded-[25px])，使左邊圖片與外框邊邊完美無縫貼合 -->
+                    <div class="inner-white !p-0 overflow-hidden flex rounded-[25px] bg-white">
+                        <!-- 左側相片：全高滿版 (110px寬，全高拉伸)，完美圓角 rounded-l-[24px] 無底線與右側縱橫線 -->
+                        <label class="relative w-[110px] bg-[#f0f0f0] flex-shrink-0 cursor-pointer overflow-hidden rounded-l-[24px] active:scale-95 transition-transform">
+                            <img class="w-full h-full object-cover" src="${s.photo || 'https://via.placeholder.com/100?text=IMG'}">
+                            <input type="file" accept="image/*" class="hidden" onchange="openCropModal(this, '${s.id}')">
+                        </label>
+                        
+                        <!-- 右側資訊排版與按鈕：在照片右側下方開始排列 -->
+                        <div class="flex-1 flex flex-col justify-between min-w-0 p-3.5">
+                            <!-- 右上方：景點與時間 -->
+                            <div class="flex-1 flex flex-col justify-center mb-2.5">
+                                <input class="edit-text text-base text-[#4CD964] font-black leading-tight" value="${s.name || ''}" oninput="updateScheduleAuto('${s.id}', 'name', this.value)">
+                                <input class="edit-text !text-[11px] text-gray-400 mt-1" value="${s.time_range || ''}" oninput="updateScheduleAuto('${s.id}', 'time_range', this.value)">
+                            </div>
+                            
+                            <!-- 右下方按鈕區：在照片右側下方，採用靠左不撐滿排列，按鈕縮小並搭配圓潤 rounded-lg 的手繪設計 -->
+                            <div class="flex justify-start items-center gap-1.5 w-full">
+                                <button onclick="openSmartMapInternal('${s.id}', 'naver')" class="map-btn-sm text-green-600 py-1 px-3 text-[11px] min-w-[55px] rounded-lg">Naver</button>
+                                <button onclick="openSmartMapInternal('${s.id}', 'google')" class="map-btn-sm text-blue-600 py-1 px-3 text-[11px] min-w-[55px] rounded-lg">Google</button>
+                                <button onclick="toggleMemo('${s.id}')" class="map-btn-sm text-gray-600 py-1 px-3 text-[11px] min-w-[55px] rounded-lg">📝 備註</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 備忘錄展開容器 -->
+                    <div id="memo-container-${s.id}" class="hidden p-3.5 border-t border-dashed border-gray-200 space-y-2 bg-white rounded-b-[25px]">
+                         <div class="bg-gray-50 p-2 rounded-xl border border-gray-100">
+                             <p class="sub-label opacity-50">自訂導航連結 (可選)</p>
+                             <input id="naver-url-${s.id}" class="edit-text !text-[10px] bg-white border rounded mb-1 px-1 py-0.5" value="${s.naver_url || ''}" placeholder="Naver 連結或地址" oninput="updateScheduleAuto('${s.id}', 'naver_url', this.value)">
+                             <input id="google-url-${s.id}" class="edit-text !text-[10px] bg-white border rounded px-1 py-0.5" value="${s.google_url || ''}" placeholder="Google 連結 or 地址" oninput="updateScheduleAuto('${s.id}', 'google_url', this.value)">
+                         </div>
+                         <textarea class="edit-text !text-[10px] text-gray-500 w-full no-scrollbar bg-yellow-50/30 p-1 rounded-lg" rows="3" placeholder="輸入行程備註..." oninput="updateScheduleAuto('${s.id}', 'memo', this.value)">${s.memo || ''}</textarea>
+                    </div>
+                </div>
+                ${idx < filtered.length - 1 ? `<div class="distance-divider-container"><input class="distance-input" value="${s.dist || ''}" placeholder="輸入交通時間/距離..." oninput="updateScheduleAuto('${s.id}', 'dist', this.value)"></div>` : ''}
+            `).join('') || `<div class="text-center py-20 text-gray-400 text-xs font-black">規劃行程吧 🍊</div>`;
+        };
+
+        window.toggleMemo = (id) => {
+            const el = document.getElementById(`memo-container-${id}`);
+            if (el) el.classList.toggle('hidden');
+        };
+
+        window.toggleHotelMaps = () => {
+            const el = document.getElementById('hotel-maps-config');
+            if (el) el.classList.toggle('hidden');
+        };
+
+        window.updateScheduleAuto = (id, field, val) => {
+            const key = `${id}_${field}`;
+            clearTimeout(saveTimers[key]);
+            saveTimers[key] = setTimeout(() => {
+                if (user) updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), { [field]: val });
+            }, 800);
+        };
+
+        window.addScheduleCard = async () => {
+            if (!user) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), {
+                day: selectedDay, name: "景點名稱", time_range: "12:00", time: Date.now()
+            });
+        };
+
+        window.deleteSchedule = (id) => {
+            if (!user) return;
+            // 使用自訂確認 Modal 替代原本被瀏覽器 iframe 阻擋的 confirm()
+            showCustomConfirm("確定要移除此景點行程嗎？", async () => {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id));
+                showToast("已移除景點行程");
+            });
+        };
+
+        window.addExp = async () => {
+            const n = document.getElementById('exp_n'), a = document.getElementById('exp_a'), t = document.getElementById('exp_t');
+            const amt = parseFloat(a.value);
+            if (!n.value || isNaN(amt) || !user) return;
+            
+            if (t.value === 'group') {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), {
+                    name: n.value, amt: amt, type: 'group', time: Date.now()
+                });
+            } else {
+                await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'expenses'), {
+                    name: n.value, amt: amt, type: 'personal', time: Date.now()
+                });
+            }
+            n.value = ''; a.value = '';
+            showToast("已成功記帳");
+        };
+
+        window.renderUI = () => {
+            const split = parseInt(document.getElementById('exp_s')?.value) || 6;
+            let groupTotal = 0, personalTotal = 0;
+            const container = document.getElementById('exp-list');
+            if (!container) return;
+
+            const allExps = [...cloudExpensesGroup, ...cloudExpensesPersonal].sort((a, b) => b.time - a.time);
+
+            container.innerHTML = allExps.map(x => {
+                const isGroup = x.type === 'group';
+                if (isGroup) groupTotal += x.amt; else personalTotal += x.amt;
+                return `
+                <div id="exp-item-${x.id}" class="flex justify-between items-center p-3 bg-white border-2 border-black rounded-2xl font-black shadow-sm">
+                    <div class="flex flex-col">
+                        <span class="text-xs">${x.name}</span>
+                        <span class="text-[8px] ${isGroup?'text-blue-500':'text-orange-500'}">${isGroup?'👥 團體分攤':'👤 個人支用'}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <div class="text-right mr-1">
+                            <div class="text-sm">₩ ${x.amt.toLocaleString()}</div>
+                        </div>
+                        <div onclick="delExp(event, '${x.id}', '${x.type}')" class="del-btn-minimal">✕</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const splitAmt = Math.round(groupTotal / split);
+            const finalPersonalPay = personalTotal;
+
+            // 統計資料安全設置
+            const gTotalEl = document.getElementById('money-g-total');
+            if (gTotalEl) gTotalEl.innerText = groupTotal.toLocaleString();
+
+            const gSplitEl = document.getElementById('money-g-split');
+            if (gSplitEl) gSplitEl.innerText = splitAmt.toLocaleString();
+            
+            const pOnlyEl = document.getElementById('money-p-only');
+            if (pOnlyEl) pOnlyEl.innerText = personalTotal.toLocaleString(); 
+            
+            const pFinalEl = document.getElementById('money-p-final');
+            if (pFinalEl) pFinalEl.innerText = finalPersonalPay.toLocaleString();
+        };
+
+        window.delExp = async (event, id, type) => {
+            if (event) event.stopPropagation();
+            if (!user) return;
+            const el = document.getElementById(`exp-item-${id}`);
+            if (el) el.style.display = 'none';
+
+            const cleanType = String(type).trim().toLowerCase();
+
+            try {
+                if (cleanType === 'group') {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', id));
+                } else {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'expenses', id));
+                }
+                showToast("已刪除項目");
+            } catch (err) {
+                if (el) el.style.display = 'flex';
+                showToast("刪除失敗");
+            }
+        };
+
+        window.addList = async (type) => {
+            const el = document.getElementById(type === 'checklist' ? 'list-input' : 'pack-input');
+            if (!el.value || !user) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', type), {
+                text: el.value, done: false, time: Date.now()
+            });
+            el.value = '';
+        };
+
+        window.renderLists = (type) => {
+            const container = document.getElementById(type === 'checklist' ? 'todo-container' : 'pack-container');
+            if (!container) return;
+            const data = type === 'checklist' ? cloudChecklist : cloudPacking;
+            container.innerHTML = data.map(i => `
+                <div class="flex items-center gap-1">
+                    <div onclick="toggleList('${type}', '${i.id}', ${i.done})" class="flex-1 flex items-center gap-3 p-3 bg-white border-2 border-black rounded-xl font-black cursor-pointer active:bg-gray-50">
+                        <div class="w-4 h-4 border-2 border-black rounded flex items-center justify-center text-[8px] ${i.done?'bg-black text-white':''}">
+                            ${i.done?'✓':''}
+                        </div>
+                        <span class="text-xs ${i.done?'line-through opacity-40':''}">${i.text}</span>
+                    </div>
+                    <button onclick="delList('${type}', '${i.id}')" class="del-btn-minimal">✕</button>
+                </div>`).join('');
+        };
+
+        // 這裡將原本錯誤的變數 't' 改為了正確的 'type'
+        window.toggleList = async (type, id, done) => {
+            if (user) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'type', id), { done: !done });
+        };
+
+        window.delList = async (type, id) => {
+            if (user) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'type', id));
+        };
+
+        window.openSmartMap = (fieldId, type, fallbackNameField) => {
+            const val = document.querySelectorAll(`[data-field="${fieldId}"]`)[0]?.value.trim();
+            const fallbackName = document.querySelectorAll(`[data-field="${fallbackNameField}"]`)[0]?.value.trim();
+            if (val && (val.startsWith('http') || val.length > 5)) {
+                 window.open(val.startsWith('http') ? val : (type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(val)}` : `https://www.google.com/maps/search/${encodeURIComponent(val)}`), '_blank');
+            } else if (fallbackName) {
+                 window.open(type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(fallbackName)}` : `https://www.google.com/maps/search/${encodeURIComponent(fallbackName)}`, '_blank');
+            } else {
+                 showToast("請先設定網址或地標名稱");
+            }
+        };
+
+        window.openSmartMapInternal = (id, type) => {
+            const schedule = cloudSchedules.find(s => s.id === id);
+            if (!schedule) return;
+            const targetUrl = type === 'naver' ? schedule.naver_url : schedule.google_url;
+            const targetName = schedule.name;
+            if (targetUrl && (targetUrl.startsWith('http') || targetUrl.length > 3)) {
+                window.open(targetUrl.startsWith('http') ? targetUrl : (type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(targetUrl)}` : `https://www.google.com/maps/search/${encodeURIComponent(targetUrl)}`), '_blank');
+            } else if (targetName) {
+                window.open(type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(targetName)}` : `https://www.google.com/maps/search/${encodeURIComponent(targetName)}`, '_blank');
+            } else {
+                showToast("請先輸入名稱或連結");
+            }
+        };
+
+        window.switchTab = (t) => {
+            ['home', 'money', 'list', 'schedule'].forEach(s => {
+                const sec = document.getElementById(`sec-${s}`);
+                const tab = document.getElementById(`tab-${s}`);
+                if (sec) sec.classList.toggle('hidden', s !== t);
+                if (tab) tab.classList.toggle('active', s === t);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.showToast = (msg) => {
+            const t = document.getElementById('custom-toast');
+            if (!t) return;
+            t.innerText = msg; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        };
+
+        window.uploadCover = (input) => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('cover-img').src = e.target.result;
+                localStorage.setItem('jeju_cover_v3', e.target.result);
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // 圖片壓縮函式，防止超大 Base64 超過 Firestore 的 1MB 限制
+        function compressImage(file, maxDimension, quality, callback) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+                    callback(compressedBase64);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        window.uploadSpotPhoto = (input, id) => {
+            const file = input.files[0];
+            if (!file) return;
+            
+            // 壓縮至最大邊長 800px, 0.7 畫質 of JPEG
+            compressImage(file, 800, 0.7, async (compressedBase64) => {
+                if (user) {
+                    try {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), { 
+                            photo: compressedBase64 
+                        });
+                        showToast("照片上傳並壓縮成功！");
+                    } catch (err) {
+                        console.error("Firebase upload error:", err);
+                        showToast("儲存照片時發生錯誤");
+                    }
+                }
+            });
+        };
+
+        // --- 核心照片裁切模組開始 (HTML5 Canvas 拖曳、滑動縮放互動) ---
+        const cropModal = document.getElementById('image-crop-modal');
+        const cropCanvas = document.getElementById('crop-canvas');
+        const cropCtx = cropCanvas.getContext('2d');
+        const zoomSlider = document.getElementById('crop-zoom-slider');
+
+        // 當用戶選擇檔案時，開啟自訂裁切 Modal
+        window.openCropModal = (input, id) => {
+            const file = input.files[0];
+            if (!file) return;
+
+            currentCropScheduleId = id;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                rawImageObj = new Image();
+                rawImageObj.onload = () => {
+                    // 初始化裁切位置與縮放值
+                    cropZoom = 1.0;
+                    cropPanX = 0;
+                    cropPanY = 0;
+                    zoomSlider.value = 1.0;
+                    
+                    // 設定畫布內部尺寸 (固定為 500x500，保證清晰度與完美比例)
+                    cropCanvas.width = 500;
+                    cropCanvas.height = 500;
+
+                    // 調整初始縮放比例，使圖片完全蓋住裁切區
+                    const minScaleX = cropCanvas.width / rawImageObj.width;
+                    const minScaleY = cropCanvas.height / rawImageObj.height;
+                    const minScale = Math.max(minScaleX, minScaleY);
+                    
+                    zoomSlider.min = (minScale * 0.8).toFixed(2);
+                    zoomSlider.max = (minScale * 5.0).toFixed(2);
+                    cropZoom = minScale;
+                    zoomSlider.value = minScale;
+
+                    drawCropPreview();
+                    cropModal.classList.remove('hidden');
+                };
+                rawImageObj.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            input.value = ""; // 重設 input
+        };
+
+        // 繪製裁切畫布預覽
+        function drawCropPreview() {
+            if (!rawImageObj) return;
+
+            // 清空畫布
+            cropCtx.fillStyle = '#eaeaea';
+            cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+            // 計算圖片繪製位置與尺寸
+            const drawW = rawImageObj.width * cropZoom;
+            const drawH = rawImageObj.height * cropZoom;
+            
+            // 預設將圖片置中放置 + 位移量 (Pan Offset)
+            const startX = (cropCanvas.width - drawW) / 2 + cropPanX;
+            const startY = (cropCanvas.height - drawH) / 2 + cropPanY;
+
+            cropCtx.drawImage(rawImageObj, startX, startY, drawW, drawH);
+        }
+
+        // 綁定裁切畫布的拖曳事件 (支援桌電與行動觸控)
+        function setupCropModalListeners() {
+            // 滑桿縮放
+            zoomSlider.addEventListener('input', (e) => {
+                cropZoom = parseFloat(e.target.value);
+                drawCropPreview();
+            });
+
+            // 開始拖曳
+            const startDrag = (x, y) => {
+                isDraggingCrop = true;
+                lastDragX = x;
+                lastDragY = y;
+            };
+
+            // 進行拖曳
+            const moveDrag = (x, y) => {
+                if (!isDraggingCrop || !rawImageObj) return;
+                const dx = x - lastDragX;
+                const dy = y - lastDragY;
+
+                // 在畫布上的實際位移需要考量畫布實際寬度與縮放比
+                const rect = cropCanvas.getBoundingClientRect();
+                const scaleX = cropCanvas.width / rect.width;
+                const scaleY = cropCanvas.height / rect.height;
+
+                cropPanX += dx * scaleX;
+                cropPanY += dy * scaleY;
+
+                lastDragX = x;
+                lastDragY = y;
+                drawCropPreview();
+            };
+
+            // 結束拖曳
+            const endDrag = () => {
+                isDraggingCrop = false;
+            };
+
+            // 滑鼠事件
+            cropCanvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+
+            // 觸控事件
+            cropCanvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            });
+            cropCanvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) {
+                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            });
+            cropCanvas.addEventListener('touchend', endDrag);
+
+            // 彈窗「取消」按鈕
+            document.getElementById('crop-modal-cancel').onclick = () => {
+                cropModal.classList.add('hidden');
+                rawImageObj = null;
+                currentCropScheduleId = null;
+            };
+
+            // 彈窗「確認裁切」按鈕
+            document.getElementById('crop-modal-save').onclick = async () => {
+                if (!currentCropScheduleId || !cropCanvas) return;
+
+                // 將畫布轉為 Base64 (高畫質 1:1)
+                const croppedBase64 = cropCanvas.toDataURL('image/jpeg', 0.85);
+
+                if (user) {
+                    try {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', currentCropScheduleId), { 
+                            photo: croppedBase64 
+                        });
+                        showToast("🍊 照片裁切並上傳成功！");
+                    } catch (err) {
+                        console.error("Firebase upload error:", err);
+                        showToast("儲存照片時發生錯誤");
+                    }
+                }
+
+                // 關閉 Modal
+                cropModal.classList.add('hidden');
+                rawImageObj = null;
+                currentCropScheduleId = null;
+            };
+        }
+        // --- 照片裁切模組結束 ---
+
+        const cachedCover = localStorage.getItem('jeju_cover_v3');
+        if (cachedCover) document.getElementById('cover-img').src = cachedCover;
+    </script>
+</body>
+</html>
